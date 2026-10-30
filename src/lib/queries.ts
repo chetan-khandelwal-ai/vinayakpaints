@@ -20,7 +20,7 @@ export const brandsQuery = () =>
 export const homeQuery = () =>
   queryOptions({ queryKey: ["home"], queryFn: () => getHomeData(), staleTime: 30_000 });
 
-export const productsQuery = (filters: { category?: string; q?: string; brand?: string }) =>
+export const productsQuery = (filters: { category?: string | undefined; q?: string | undefined; brand?: string | undefined }) =>
   queryOptions({
     queryKey: ["products", filters],
     queryFn: () => listProducts({ data: filters }),

@@ -12,8 +12,8 @@ type Search = { category?: string | undefined; q?: string | undefined };
 
 export const Route = createFileRoute("/_site/products/")({
   validateSearch: (s: Record<string, unknown>): Search => ({
-    category: typeof s.category === "string" && s.category ? s.category : undefined,
-    q: typeof s.q === "string" && s.q ? s.q : undefined,
+    category: typeof s["category"] === "string" && s["category"] ? s["category"] : undefined,
+    q: typeof s["q"] === "string" && s["q"] ? s["q"] : undefined,
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) =>
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_site/products/")({
 
 function ProductsPage() {
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: "/products" });
+  const navigate = useNavigate();
   const { data: products } = useSuspenseQuery(productsQuery(search));
   const { data: categories } = useSuspenseQuery(categoriesQuery());
   const { data: shop } = useSuspenseQuery(shopQuery());
@@ -42,7 +42,7 @@ function ProductsPage() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      if ((search.q ?? "") !== q) navigate({ search: (prev) => ({ ...prev, q: q || undefined }), replace: true });
+      if ((search.q ?? "") !== q) navigate({ to: "/products", search: { category: search.category, q: q || undefined }, replace: true });
     }, 350);
     return () => clearTimeout(t);
   }, [q, search.q, navigate]);
@@ -99,7 +99,7 @@ function ProductsPage() {
   );
 }
 
-function Chip({ children, active, to, q, small }: { children: React.ReactNode; active: boolean; to: string | undefined; q?: string; small?: boolean }) {
+function Chip({ children, active, to, q, small }: { children: React.ReactNode; active: boolean; to: string | undefined; q?: string | undefined; small?: boolean }) {
   return (
     <Link
       to="/products"

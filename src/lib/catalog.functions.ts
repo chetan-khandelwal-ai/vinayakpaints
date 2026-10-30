@@ -82,7 +82,7 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const listProducts = createServerFn({ method: "GET" })
-  .inputValidator((input: { category?: string; q?: string; brand?: string }) => ({
+  .inputValidator((input: { category?: string | undefined; q?: string | undefined; brand?: string | undefined }) => ({
     category: typeof input?.category === "string" ? input.category.slice(0, 80) : undefined,
     q: typeof input?.q === "string" ? input.q.slice(0, 80) : undefined,
     brand: typeof input?.brand === "string" ? input.brand.slice(0, 80) : undefined,
