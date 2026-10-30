@@ -120,6 +120,7 @@ export const getProduct = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     if (!row) return null;
     const product = asProducts([row])[0];
+    if (!product) return null;
     let related: PublicProduct[] = [];
     if (product.category) {
       const { data: rel } = await sb

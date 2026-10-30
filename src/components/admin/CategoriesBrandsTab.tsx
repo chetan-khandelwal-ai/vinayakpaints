@@ -33,7 +33,7 @@ export function CategoriesTab() {
         image_url: form.image[0] ?? null,
         sort_order: Number(form.sort_order) || 0,
       };
-      if (form.id && payload.parent_id === form.id) throw toast.error("Category khud ki parent nahi ho sakti");
+      if (form.id && payload.parent_id === form.id) { toast.error("Category khud ki parent nahi ho sakti"); return; }
       const { error } = form.id ? await supabase.from("categories").update(payload).eq("id", form.id) : await supabase.from("categories").insert(payload);
       dbError(error);
       toast.success("Category save ho gayi");
@@ -48,7 +48,7 @@ export function CategoriesTab() {
 
   async function remove(id: string) {
     const { error } = await supabase.from("categories").delete().eq("id", id);
-    if (error) return toast.error("Delete nahi ho paya");
+    if (error) { toast.error("Delete nahi ho paya"); return; }
     toast.success("Category delete ho gayi");
     refresh();
   }
@@ -120,7 +120,7 @@ export function BrandsTab() {
   }
   async function remove(id: string) {
     const { error } = await supabase.from("brands").delete().eq("id", id);
-    if (error) return toast.error("Delete nahi ho paya");
+    if (error) { toast.error("Delete nahi ho paya"); return; }
     refresh();
   }
 

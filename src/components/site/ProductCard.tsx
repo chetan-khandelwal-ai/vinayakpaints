@@ -14,11 +14,11 @@ export function EnquireButton({
   className,
 }: {
   productName: string;
-  brand?: string | null;
-  variant?: string | null;
-  whatsapp?: string;
+  brand?: string | null | undefined;
+  variant?: string | null | undefined;
+  whatsapp?: string | undefined;
   size?: "default" | "sm" | "lg";
-  className?: string;
+  className?: string | undefined;
 }) {
   return (
     <Button
@@ -35,7 +35,7 @@ export function EnquireButton({
   );
 }
 
-export function ProductCard({ product, whatsapp }: { product: PublicProduct; whatsapp?: string }) {
+export function ProductCard({ product, whatsapp }: { product: PublicProduct; whatsapp?: string | undefined }) {
   const img = imageUrl(product.images[0]);
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated">

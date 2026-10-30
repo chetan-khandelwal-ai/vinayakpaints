@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_site/products/$slug")({
   loader: async ({ context, params }) => {
     const data = await context.queryClient.ensureQueryData(productQuery(params.slug));
-    if (!data) throw notFound();
+    if (!data?.product) throw notFound();
     return { name: data.product.name, brand: data.product.brand?.name, description: data.product.description };
   },
   head: ({ loaderData }) => {
@@ -44,13 +44,13 @@ function ProductPage() {
   const { data: shop } = useSuspenseQuery(shopQuery());
   const [idx, setIdx] = useState(0);
   const [variant, setVariant] = useState<string | null>(null);
-  if (!data) return null;
+  if (!data?.product) return null;
   const { product, related } = data;
   const images = product.images.map((i) => imageUrl(i)!).filter(Boolean);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link to="/products" search={{ category: product.category?.slug }} className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-navy">
+      <Link to="/products" search={product.category ? { category: product.category.slug } : {}} className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-navy">
         <ChevronLeft className="h-4 w-4" /> {product.category?.name ?? "Catalogue"}
       </Link>
       <div className="mt-6 grid gap-10 lg:grid-cols-2">

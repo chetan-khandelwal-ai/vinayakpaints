@@ -8,7 +8,7 @@ import { PageHero } from "@/components/site/Section";
 import { categoriesQuery, productsQuery, shopQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
-type Search = { category?: string; q?: string };
+type Search = { category?: string | undefined; q?: string | undefined };
 
 export const Route = createFileRoute("/_site/products/")({
   validateSearch: (s: Record<string, unknown>): Search => ({

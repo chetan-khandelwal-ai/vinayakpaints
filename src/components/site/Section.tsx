@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function SectionHeading({ eyebrow, title, subtitle, align = "left", tone = "dark" }: { eyebrow?: string; title: string; subtitle?: string; align?: "left" | "center"; tone?: "dark" | "light" }) {
+export function SectionHeading({ eyebrow, title, subtitle, align = "left", tone = "dark" }: { eyebrow?: string | undefined; title: string; subtitle?: string | undefined; align?: "left" | "center"; tone?: "dark" | "light" }) {
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}>
       {eyebrow && <div className="text-xs font-bold uppercase tracking-[0.25em] text-gold">{eyebrow}</div>}
@@ -12,7 +12,7 @@ export function SectionHeading({ eyebrow, title, subtitle, align = "left", tone 
   );
 }
 
-export function PageHero({ eyebrow, title, subtitle, children }: { eyebrow?: string; title: string; subtitle?: string; children?: ReactNode }) {
+export function PageHero({ eyebrow, title, subtitle, children }: { eyebrow?: string | undefined; title: string; subtitle?: string | undefined; children?: ReactNode }) {
   return (
     <section className="relative overflow-hidden bg-gradient-navy text-navy-foreground">
       <div className="pattern-dots absolute inset-0 opacity-50" aria-hidden />

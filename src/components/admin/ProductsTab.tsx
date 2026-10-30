@@ -82,7 +82,7 @@ export function ProductsTab() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form) return;
-    if (!form.name.trim()) return toast.error("Product ka naam daalein");
+    if (!form.name.trim()) { toast.error("Product ka naam daalein"); return; }
     setSaving(true);
     try {
       const payload = {
@@ -113,14 +113,14 @@ export function ProductsTab() {
 
   async function remove(id: string) {
     const { error } = await supabase.from("products").delete().eq("id", id);
-    if (error) return toast.error("Delete nahi ho paya");
+    if (error) { toast.error("Delete nahi ho paya"); return; }
     toast.success("Product delete ho gaya");
     refresh();
   }
 
   async function quickAvailability(id: string, availability: string) {
     const { error } = await supabase.from("products").update({ availability }).eq("id", id);
-    if (error) return toast.error("Update nahi ho paya");
+    if (error) { toast.error("Update nahi ho paya"); return; }
     refresh();
   }
 

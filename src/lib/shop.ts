@@ -22,9 +22,9 @@ export function whatsappNumber(raw: string = SHOP_WHATSAPP): string {
 
 export function buildProductEnquiryMessage(opts: {
   productName: string;
-  brand?: string | null;
-  variant?: string | null;
-  role?: Role | null;
+  brand?: string | null | undefined;
+  variant?: string | null | undefined;
+  role?: Role | null | undefined;
 }): string {
   const lines = ["Namaste! Mujhe is product ka rate aur jaankari chahiye:", `Product: ${opts.productName}`];
   if (opts.brand) lines.push(`Brand: ${opts.brand}`);
@@ -33,16 +33,16 @@ export function buildProductEnquiryMessage(opts: {
   return lines.join("\n");
 }
 
-export function whatsappLink(message: string, number: string = SHOP_WHATSAPP): string {
+export function whatsappLink(message: string, number: string | undefined = SHOP_WHATSAPP): string {
   return `https://wa.me/${whatsappNumber(number)}?text=${encodeURIComponent(message)}`;
 }
 
 export function productEnquiryLink(opts: {
   productName: string;
-  brand?: string | null;
-  variant?: string | null;
-  role?: Role | null;
-  number?: string;
+  brand?: string | null | undefined;
+  variant?: string | null | undefined;
+  role?: Role | null | undefined;
+  number?: string | undefined;
 }): string {
   return whatsappLink(buildProductEnquiryMessage(opts), opts.number);
 }
@@ -76,7 +76,7 @@ export function slugify(input: string): string {
 }
 
 export function formatTime(hhmm: string): string {
-  const [h, m] = hhmm.split(":").map(Number);
+  const [h = NaN, m = 0] = hhmm.split(":").map(Number);
   if (Number.isNaN(h)) return hhmm;
   const suffix = h >= 12 ? "PM" : "AM";
   const h12 = h % 12 === 0 ? 12 : h % 12;

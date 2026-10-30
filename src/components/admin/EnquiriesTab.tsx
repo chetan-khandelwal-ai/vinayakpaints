@@ -21,7 +21,7 @@ export function EnquiriesTab() {
 
   async function setStatus(id: string, status: string) {
     const { error } = await supabase.from("enquiries").update({ status }).eq("id", id);
-    if (error) return toast.error("Update nahi ho paya");
+    if (error) { toast.error("Update nahi ho paya"); return; }
     refresh();
   }
   async function remove(id: string) {
