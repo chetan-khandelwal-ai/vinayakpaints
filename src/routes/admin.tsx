@@ -25,8 +25,8 @@ type TabKey = (typeof TABS)[number]["key"];
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>): { tab?: TabKey } => ({
-    tab: TABS.some((t) => t.key === s.tab) ? (s.tab as TabKey) : undefined,
+  validateSearch: (s: Record<string, unknown>): { tab?: TabKey | undefined } => ({
+    tab: TABS.some((t) => t.key === s["tab"]) ? (s["tab"] as TabKey) : undefined,
   }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
