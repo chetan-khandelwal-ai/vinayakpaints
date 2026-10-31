@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { isOwnerEmail, isOwnerIdentity, validateNewPassword } from "@/lib/owner-auth-rules";
+import { PRIMARY_SITE_ORIGIN, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
+
+describe("Password reset link destination", () => {
+  it("keeps the shop's own website address", () => {
+    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("http://localhost:8080")).toBe("http://localhost:8080");
+  });
+  it("never points to a foreign website", () => {
+    expect(safeResetOrigin("https://evil.example.com")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app.evil.com")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("not a url")).toBe(PRIMARY_SITE_ORIGIN);
+  });
+});
 
 describe("Owner identity check", () => {
   it("accepts the registered phone 9001455177 with nemirawat@gmail.com", () => {

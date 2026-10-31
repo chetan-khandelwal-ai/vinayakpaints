@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { MIN_PASSWORD_LENGTH, OWNER_EMAIL, isOwnerEmail, isOwnerIdentity } from "./owner-auth-rules";
+import { MIN_PASSWORD_LENGTH, OWNER_EMAIL, isOwnerEmail, isOwnerIdentity, safeResetOrigin } from "./owner-auth-rules";
 
 // Owner login = phone + email + password, all checked on the server.
 // Passwords are stored (hashed) only by Cloud Auth. After a successful check the
@@ -122,14 +122,8 @@ export const requestOwnerPasswordReset = createServerFn({ method: "POST" })
     if (!isOwnerEmail(data.email)) return { message: RESET_SENT };
     await rateLimit("reset", "owner", 5, 60);
 
-    let origin: string;
-    try {
-      const u = new URL(data.origin);
-      if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error();
-      origin = u.origin;
-    } catch {
-      throw new Error("Request invalid hai.");
-    }
+    // Only this website's own addresses are allowed as the reset-link target.
+    const origin = safeResetOrigin(data.origin);
 
     await ensureOwnerAccount();
     const { error } = await publicAuthClient().auth.resetPasswordForEmail(OWNER_EMAIL, {
