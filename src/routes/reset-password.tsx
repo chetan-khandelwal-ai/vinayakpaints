@@ -26,6 +26,16 @@ export const Route = createFileRoute("/reset-password")({
 
 type State = "checking" | "ready" | "invalid" | "done";
 
+function isRecoverySession(token: string) {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { amr?: { method?: string }[] };
+    return !!claims.amr?.some((a) => a.method === "recovery");
+  } catch {
+    return false;
+  }
+}
+
 function ResetPassword() {
   const navigate = useNavigate();
   const revoke = useServerFn(revokeOwnerSessions);
@@ -45,10 +55,12 @@ function ResetPassword() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" && session) setState("ready");
     });
-    // The client may already have processed the link before this listener attached.
+    // The client may already have processed the link (and cleared the URL) before
+    // this listener attached; then recognise the recovery session by its token.
     const t = setTimeout(async () => {
       const { data: s } = await supabase.auth.getSession();
-      setState((cur) => (cur !== "checking" ? cur : s.session && isRecoveryLink ? "ready" : "invalid"));
+      const ok = !!s.session && (isRecoveryLink || isRecoverySession(s.session.access_token));
+      setState((cur) => (cur !== "checking" ? cur : ok ? "ready" : "invalid"));
     }, 1500);
     return () => {
       data.subscription.unsubscribe();
