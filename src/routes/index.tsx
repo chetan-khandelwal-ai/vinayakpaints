@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
 const ROLES = [
   { key: "customer", title: "Customer", hint: "Products dekhein aur rate ke liye enquiry karein", Icon: ShoppingBag },
   { key: "painter", title: "Painter", hint: "Paint, polish aur tools ki poori range", Icon: Paintbrush },
-  { key: "owner", title: "Owner", hint: "Secure 2-step login ke saath dashboard", Icon: ShieldCheck },
+  { key: "owner", title: "Owner", hint: "Secure password login ke saath dashboard", Icon: ShieldCheck },
 ] as const;
 
 function RoleSelect() {

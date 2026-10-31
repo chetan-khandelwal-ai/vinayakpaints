@@ -1,35 +1,38 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizeIndianPhone } from "./shop";
+import type { Database } from "@/integrations/supabase/types";
+import { MIN_PASSWORD_LENGTH, OWNER_EMAIL, isOwnerEmail, isOwnerIdentity } from "./owner-auth-rules";
 
-// Two-step owner login.
-// Step 1: SMS OTP to the authorized mobile (Twilio Verify, checked on the server).
-//         On success the server issues a one-time, short-lived nonce (only its hash is stored).
-// Step 2: Email OTP via Cloud Auth to the authorized email -> real auth session.
-// Bind:   The signed-in session + unused nonce are bound in owner_sessions.
-//         Database policies (is_owner) only grant admin rights to such bound sessions.
+// Owner login = phone + email + password, all checked on the server.
+// Passwords are stored (hashed) only by Cloud Auth. After a successful check the
+// server binds the new session in owner_sessions; database policies (is_owner)
+// only grant admin rights to such bound sessions, so signing in with the
+// password alone (skipping the phone check) never unlocks the dashboard.
 
-const OWNER_PHONE = "+919001455177";
-const OWNER_EMAIL = "nemirawat@gmail.com";
-const NONCE_TTL_MIN = 15;
 const OWNER_SESSION_HOURS = 12;
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/twilio";
-const VERIFY_SERVICE_NAME = "Vinayak Owner Login";
+const DENIED = "Phone number, email ya password galat hai. Access denied.";
+const RESET_SENT = "Agar ye email owner account se registered hai, to password reset link bhej diya gaya hai. Apna inbox (aur spam folder) check karein.";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
 }
 
-async function sha256(input: string) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function randomToken() {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+function publicAuthClient() {
+  const url = process.env["SUPABASE_URL"]!;
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false, flowType: "implicit" },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
 }
 
 async function rateLimit(kind: string, key: string, max: number, windowMinutes: number) {
@@ -42,179 +45,110 @@ async function rateLimit(kind: string, key: string, max: number, windowMinutes: 
     .eq("key", key)
     .gte("created_at", since);
   if ((count ?? 0) >= max) {
-    throw new Error("Bahut zyada koshish ho gayi. Kripya kuch der baad dobara try karein.");
+    throw new Error("Bahut zyada koshish ho gayi. Kripya 15 minute baad dobara try karein.");
   }
   await sb.from("otp_rate_events").insert({ kind, key });
 }
 
-function twilioHeaders() {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const twilioKey = process.env["TWILIO_API_KEY"];
-  if (!lovableKey || !twilioKey) {
-    throw new Error("SMS service abhi connect nahi hai. Kripya Twilio connection set karein.");
+function jwtSessionId(token: string): string | null {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof json.session_id === "string" ? json.session_id : null;
+  } catch {
+    return null;
   }
-  return {
-    Authorization: `Bearer ${lovableKey}`,
-    "X-Connection-Api-Key": twilioKey,
-    "Content-Type": "application/x-www-form-urlencoded",
-  };
 }
 
-let cachedServiceSid: string | undefined;
-async function verifyServiceSid(): Promise<string> {
-  const fromEnv = process.env["TWILIO_VERIFY_SERVICE_SID"];
-  if (fromEnv) return fromEnv;
-  if (cachedServiceSid) return cachedServiceSid;
-  const headers = twilioHeaders();
-  const list = await fetch(`${GATEWAY_URL}/verify/v2/Services?PageSize=50`, { headers });
-  if (!list.ok) {
-    const body = await list.text();
-    console.error(`Twilio list services failed [${list.status}]: ${body}`);
-    throw new Error("SMS service se connect nahi ho paya.");
-  }
-  const json = (await list.json()) as { services?: { sid: string; friendly_name: string }[] };
-  const found = json.services?.find((s) => s.friendly_name === VERIFY_SERVICE_NAME);
-  if (found) return (cachedServiceSid = found.sid);
-  const created = await fetch(`${GATEWAY_URL}/verify/v2/Services`, {
-    method: "POST",
-    headers,
-    body: new URLSearchParams({ FriendlyName: VERIFY_SERVICE_NAME, CodeLength: "6" }),
-  });
-  if (!created.ok) {
-    const body = await created.text();
-    console.error(`Twilio create service failed [${created.status}]: ${body}`);
-    throw new Error("SMS service set up nahi ho paya.");
-  }
-  const svc = (await created.json()) as { sid: string };
-  return (cachedServiceSid = svc.sid);
-}
-
-const DENIED = "Ye mobile number owner account se registered nahi hai. Access denied.";
-
-export const sendOwnerPhoneOtp = createServerFn({ method: "POST" })
-  .inputValidator((input: { phone: string }) => ({ phone: String(input?.phone ?? "").slice(0, 20) }))
-  .handler(async ({ data }) => {
-    const phone = normalizeIndianPhone(data.phone);
-    await rateLimit("sms_send_global", "all", 30, 60);
-    if (phone !== OWNER_PHONE) throw new Error(DENIED);
-    await rateLimit("sms_send", phone, 5, 15);
-    const sid = await verifyServiceSid();
-    const res = await fetch(`${GATEWAY_URL}/verify/v2/Services/${sid}/Verifications`, {
-      method: "POST",
-      headers: twilioHeaders(),
-      body: new URLSearchParams({ To: phone, Channel: "sms" }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      console.error(`Twilio send OTP failed [${res.status}]: ${body}`);
-      throw new Error("OTP SMS nahi bhej paaye. Kripya thodi der baad try karein.");
-    }
-    return { ok: true };
-  });
-
-export const verifyOwnerPhoneOtp = createServerFn({ method: "POST" })
-  .inputValidator((input: { phone: string; code: string }) => ({
-    phone: String(input?.phone ?? "").slice(0, 20),
-    code: String(input?.code ?? "").replace(/\D/g, "").slice(0, 10),
-  }))
-  .handler(async ({ data }) => {
-    const phone = normalizeIndianPhone(data.phone);
-    if (phone !== OWNER_PHONE) throw new Error(DENIED);
-    if (data.code.length < 4) throw new Error("Sahi OTP daalein.");
-    await rateLimit("sms_verify", phone, 8, 15);
-    const sid = await verifyServiceSid();
-    const res = await fetch(`${GATEWAY_URL}/verify/v2/Services/${sid}/VerificationCheck`, {
-      method: "POST",
-      headers: twilioHeaders(),
-      body: new URLSearchParams({ To: phone, Code: data.code }),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      console.error(`Twilio verify failed [${res.status}]: ${body}`);
-      throw new Error("OTP galat hai ya expire ho gaya hai.");
-    }
-    const json = (await res.json()) as { status?: string };
-    if (json.status !== "approved") throw new Error("OTP galat hai ya expire ho gaya hai.");
-
-    const nonce = randomToken();
-    const sb = await admin();
-    const { error } = await sb.from("phone_verifications").insert({
-      nonce_hash: await sha256(nonce),
-      phone,
-      expires_at: new Date(Date.now() + NONCE_TTL_MIN * 60_000).toISOString(),
-    });
-    if (error) throw new Error("Verification save nahi ho paya.");
-    return { nonce };
-  });
-
-async function loadValidNonce(nonce: string) {
-  if (!/^[a-f0-9]{64}$/.test(nonce)) return null;
+async function ensureOwnerAccount() {
   const sb = await admin();
-  const { data } = await sb
-    .from("phone_verifications")
-    .select("*")
-    .eq("nonce_hash", await sha256(nonce))
-    .maybeSingle();
-  if (!data || data.used_at || new Date(data.expires_at) < new Date() || data.phone !== OWNER_PHONE) return null;
-  return data;
+  const { data: list } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  let user = list?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
+  if (!user) {
+    const { data: created, error } = await sb.auth.admin.createUser({
+      email: OWNER_EMAIL,
+      email_confirm: true,
+      user_metadata: { full_name: "Nemi Chand Gupta" },
+    });
+    if (error || !created.user) throw new Error("Owner account set up nahi ho paya.");
+    user = created.user;
+  }
+  await sb.from("user_roles").upsert({ user_id: user.id, role: "admin" }, { onConflict: "user_id,role" });
+  return user;
 }
 
-/** After phone is verified: check the email and make sure the owner account exists (never public signup). */
-export const prepareOwnerEmail = createServerFn({ method: "POST" })
-  .inputValidator((input: { nonce: string; email: string }) => ({
-    nonce: String(input?.nonce ?? ""),
+export const ownerPasswordLogin = createServerFn({ method: "POST" })
+  .inputValidator((input: { phone: string; email: string; password: string }) => ({
+    phone: String(input?.phone ?? "").slice(0, 20),
     email: String(input?.email ?? "").trim().toLowerCase().slice(0, 200),
+    password: String(input?.password ?? "").slice(0, 200),
   }))
   .handler(async ({ data }) => {
-    await rateLimit("email_prepare", "owner", 10, 15);
-    const verification = await loadValidNonce(data.nonce);
-    if (!verification) throw new Error("Mobile verification expire ho gaya. Kripya dobara shuru karein.");
-    if (data.email !== OWNER_EMAIL) throw new Error("Ye email owner account se registered nahi hai. Access denied.");
-
-    const sb = await admin();
-    const { data: list } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    let user = list?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
-    if (!user) {
-      const { data: created, error } = await sb.auth.admin.createUser({
-        email: OWNER_EMAIL,
-        email_confirm: true,
-        user_metadata: { full_name: "Nemi Chand Gupta" },
-      });
-      if (error || !created.user) throw new Error("Owner account set up nahi ho paya.");
-      user = created.user;
+    await rateLimit("login_global", "all", 60, 15);
+    await rateLimit("login", "owner", 10, 15);
+    if (!isOwnerIdentity(data.phone, data.email) || data.password.length < MIN_PASSWORD_LENGTH) {
+      throw new Error(DENIED);
     }
-    await sb.from("user_roles").upsert({ user_id: user.id, role: "admin" }, { onConflict: "user_id,role" });
-    return { ok: true };
-  });
 
-/** Final step: bind the email-verified session to the phone verification. */
-export const bindOwnerSession = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { nonce: string }) => ({ nonce: String(input?.nonce ?? "") }))
-  .handler(async ({ data, context }) => {
-    const claims = context.claims as { email?: string; session_id?: string };
-    if (claims.email?.toLowerCase() !== OWNER_EMAIL) throw new Error("Access denied.");
-    if (!claims.session_id) throw new Error("Session invalid hai.");
-    const verification = await loadValidNonce(data.nonce);
-    if (!verification) throw new Error("Mobile verification expire ho gaya. Kripya dobara login karein.");
+    const client = publicAuthClient();
+    const { data: auth, error } = await client.auth.signInWithPassword({ email: OWNER_EMAIL, password: data.password });
+    if (error || !auth.session || auth.user?.email?.toLowerCase() !== OWNER_EMAIL) throw new Error(DENIED);
+
+    const sessionId = jwtSessionId(auth.session.access_token);
+    if (!sessionId) throw new Error("Session invalid hai. Dobara try karein.");
+
+    const { data: isAdmin } = await client.rpc("has_role", { _user_id: auth.user.id, _role: "admin" });
+    if (!isAdmin) throw new Error(DENIED);
 
     const sb = await admin();
-    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (!isAdmin) throw new Error("Access denied.");
-
-    const { error: useErr, count } = await sb
-      .from("phone_verifications")
-      .update({ used_at: new Date().toISOString() }, { count: "exact" })
-      .eq("id", verification.id)
-      .is("used_at", null);
-    if (useErr || count !== 1) throw new Error("Verification pehle hi use ho chuka hai.");
-
-    const { error } = await sb.from("owner_sessions").upsert({
-      session_id: claims.session_id,
-      user_id: context.userId,
+    const { error: bindErr } = await sb.from("owner_sessions").upsert({
+      session_id: sessionId,
+      user_id: auth.user.id,
       expires_at: new Date(Date.now() + OWNER_SESSION_HOURS * 3600_000).toISOString(),
     });
-    if (error) throw new Error("Owner session save nahi ho paya.");
+    if (bindErr) throw new Error("Owner session save nahi ho paya.");
+
+    return { access_token: auth.session.access_token, refresh_token: auth.session.refresh_token };
+  });
+
+/** Sends a reset link only to the authorized email; always answers the same way. */
+export const requestOwnerPasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((input: { email: string; origin: string }) => ({
+    email: String(input?.email ?? "").trim().toLowerCase().slice(0, 200),
+    origin: String(input?.origin ?? "").slice(0, 200),
+  }))
+  .handler(async ({ data }) => {
+    await rateLimit("reset_global", "all", 20, 60);
+    if (!isOwnerEmail(data.email)) return { message: RESET_SENT };
+    await rateLimit("reset", "owner", 5, 60);
+
+    let origin: string;
+    try {
+      const u = new URL(data.origin);
+      if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error();
+      origin = u.origin;
+    } catch {
+      throw new Error("Request invalid hai.");
+    }
+
+    await ensureOwnerAccount();
+    const { error } = await publicAuthClient().auth.resetPasswordForEmail(OWNER_EMAIL, {
+      redirectTo: `${origin}/reset-password`,
+    });
+    if (error) {
+      console.error("Password reset email failed:", error.status, error.message);
+      if (error.status === 429) throw new Error("Bahut zyada emails bheje gaye. Thodi der baad try karein.");
+      throw new Error("Reset email abhi nahi bhej paaye. Thodi der baad try karein.");
+    }
+    return { message: RESET_SENT };
+  });
+
+/** After a password change: drop every admin session of this owner. */
+export const revokeOwnerSessions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const sb = await admin();
+    await sb.from("owner_sessions").delete().eq("user_id", context.userId);
     return { ok: true };
   });
 
