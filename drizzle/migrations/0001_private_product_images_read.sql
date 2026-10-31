@@ -1,0 +1,2 @@
+drop policy if exists "Public read product images" on storage.objects;
+create policy "Owner read product images" on storage.objects for select to authenticated using (bucket_id = 'product-images' and public.is_owner());

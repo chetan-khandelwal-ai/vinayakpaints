@@ -8,6 +8,13 @@
       "when": 1793377708897,
       "tag": "0000_vinayak_core_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793418785113,
+      "tag": "0001_private_product_images_read",
+      "breakpoints": true
     }
   ]
 }

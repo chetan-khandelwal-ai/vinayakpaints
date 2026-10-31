@@ -14,6 +14,26 @@ export function isOwnerEmail(email: string): boolean {
   return email.trim().toLowerCase() === OWNER_EMAIL;
 }
 
+// Password-reset links may only point back to this website. Anything else
+// (including a caller-supplied foreign domain) falls back to the live site.
+export const PRIMARY_SITE_ORIGIN = "https://vinayak-paint-and-hardware.lovable.app";
+const ALLOWED_RESET_ORIGINS = new Set([
+  PRIMARY_SITE_ORIGIN,
+  "https://id-preview--c60739e8-3b41-5c7d-a487-44a868a15379.lovable.app",
+  "https://c60739e8-3b41-5c7d-a487-44a868a15379.lovableproject.com",
+]);
+
+export function safeResetOrigin(origin: string): string {
+  try {
+    const u = new URL(origin);
+    if (ALLOWED_RESET_ORIGINS.has(u.origin)) return u.origin;
+    if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.origin;
+  } catch {
+    /* fall through */
+  }
+  return PRIMARY_SITE_ORIGIN;
+}
+
 /** Returns an error message (Hinglish) or null when the new password is acceptable. */
 export function validateNewPassword(password: string, confirm: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH) return `Password kam se kam ${MIN_PASSWORD_LENGTH} characters ka hona chahiye.`;
