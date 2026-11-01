@@ -2,7 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { MIN_PASSWORD_LENGTH, OWNER_EMAIL, isOwnerEmail, isOwnerIdentity, safeResetOrigin } from "./owner-auth-rules";
+import {
+  MIN_PASSWORD_LENGTH,
+  OWNER_EMAIL,
+  isFreshRecoverySession,
+  isOwnerEmail,
+  isOwnerIdentity,
+  safeResetOrigin,
+  validateNewPassword,
+} from "./owner-auth-rules";
 
 // Owner login = phone + email + password, all checked on the server.
 // Passwords are stored (hashed) only by Cloud Auth. After a successful check the
@@ -149,6 +157,44 @@ export const requestOwnerPasswordReset = createServerFn({ method: "POST" })
       throw new Error("Reset email abhi nahi bhej paaye. Thodi der baad try karein.");
     }
     return { message: RESET_SENT };
+  });
+
+/**
+ * Saves the new owner password. Only accepted from a session that was opened
+ * from a password-reset email in the last hour (JWT amr = recovery), for the
+ * owner account. Saved server-side so the "require current password" auth
+ * setting can't block a genuine recovery, then every admin session is dropped.
+ */
+export const completeOwnerPasswordReset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { password: string; confirm: string }) => ({
+    password: String(input?.password ?? "").slice(0, 200),
+    confirm: String(input?.confirm ?? "").slice(0, 200),
+  }))
+  .handler(async ({ data, context }) => {
+    const problem = validateNewPassword(data.password, data.confirm);
+    if (problem) throw new Error(problem);
+    const claims = context.claims as { amr?: unknown; email?: string };
+    if (!isFreshRecoverySession(claims.amr, Math.floor(Date.now() / 1000))) {
+      throw new Error("Ye reset link expire ho gaya hai. Kripya naya reset link mangwayein.");
+    }
+    const sb = await admin();
+    const { data: found } = await sb.auth.admin.getUserById(context.userId);
+    const { data: isAdmin } = await sb.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!found?.user || found.user.email?.toLowerCase() !== OWNER_EMAIL || !isAdmin) {
+      throw new Error("Access denied.");
+    }
+    const { error } = await sb.auth.admin.updateUserById(context.userId, { password: data.password });
+    if (error) {
+      console.error("Owner password update failed:", error.status, error.message);
+      const msg = error.message.toLowerCase();
+      if (msg.includes("weak") || msg.includes("pwned") || msg.includes("leaked")) {
+        throw new Error("Ye password kamzor ya leak ho chuka hai. Koi aur strong password chunein.");
+      }
+      throw new Error("Password save nahi ho paya. Thodi der baad dobara try karein.");
+    }
+    await sb.from("owner_sessions").delete().eq("user_id", context.userId);
+    return { ok: true };
   });
 
 /** After a password change: drop every admin session of this owner. */
