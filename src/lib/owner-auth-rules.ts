@@ -45,3 +45,14 @@ export function validateNewPassword(password: string, confirm: string): string |
   if (password !== confirm) return "Dono password match nahi kar rahe.";
   return null;
 }
+
+/** Recovery sessions (opened from a reset email) are valid for setting a new password for 1 hour. */
+export const RECOVERY_WINDOW_SECONDS = 3600;
+
+export function isFreshRecoverySession(amr: unknown, nowSeconds: number): boolean {
+  if (!Array.isArray(amr)) return false;
+  return amr.some((a) => {
+    const m = a as { method?: unknown; timestamp?: unknown };
+    return m?.method === "recovery" && typeof m.timestamp === "number" && nowSeconds - m.timestamp <= RECOVERY_WINDOW_SECONDS && m.timestamp <= nowSeconds + 60;
+  });
+}

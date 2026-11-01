@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRIMARY_SITE_ORIGIN, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
+import { PRIMARY_SITE_ORIGIN, isFreshRecoverySession, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
 
 describe("Password reset link destination", () => {
   it("keeps the shop's own website address", () => {
@@ -45,5 +45,19 @@ describe("New owner password", () => {
   });
   it("accepts a 12+ character password with letters and numbers that matches", () => {
     expect(validateNewPassword("Vinayak2026Paints", "Vinayak2026Paints")).toBeNull();
+  });
+});
+
+describe("Saving a new password from the reset link", () => {
+  const now = 1_800_000_000;
+  it("accepts a session opened from a reset email within 1 hour", () => {
+    expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 600 }], now)).toBe(true);
+  });
+  it("rejects a reset session older than 1 hour", () => {
+    expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 3601 }], now)).toBe(false);
+  });
+  it("rejects a normal password login session", () => {
+    expect(isFreshRecoverySession([{ method: "password", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecoverySession(undefined, now)).toBe(false);
   });
 });
