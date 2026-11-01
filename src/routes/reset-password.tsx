@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormError, OwnerAuthShell, PasswordField } from "@/components/site/OwnerAuthShell";
 import { supabase } from "@/integrations/supabase/client";
-import { revokeOwnerSessions } from "@/lib/owner-auth.functions";
+import { completeOwnerPasswordReset } from "@/lib/owner-auth.functions";
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from "@/lib/owner-auth-rules";
 
 export const Route = createFileRoute("/reset-password")({
@@ -38,7 +38,7 @@ function isRecoverySession(token: string) {
 
 function ResetPassword() {
   const navigate = useNavigate();
-  const revoke = useServerFn(revokeOwnerSessions);
+  const savePassword = useServerFn(completeOwnerPasswordReset);
   const [state, setState] = useState<State>("checking");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -75,17 +75,7 @@ function ResetPassword() {
     setBusy(true);
     setError(null);
     try {
-      const { error: upErr } = await supabase.auth.updateUser({ password });
-      if (upErr) {
-        throw new Error(
-          upErr.message.toLowerCase().includes("different")
-            ? "Naya password purane password se alag hona chahiye."
-            : upErr.message.toLowerCase().includes("weak") || upErr.message.toLowerCase().includes("pwned")
-              ? "Ye password kamzor ya leak ho chuka hai. Koi aur strong password chunein."
-              : "Password save nahi ho paya. Link expire ho gaya ho to dobara reset link mangwayein.",
-        );
-      }
-      try { await revoke(); } catch { /* sessions are also revoked below */ }
+      await savePassword({ data: { password, confirm } });
       await supabase.auth.signOut({ scope: "global" });
       setPassword("");
       setConfirm("");

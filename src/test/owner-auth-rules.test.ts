@@ -1,31 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { PRIMARY_SITE_ORIGIN, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
+import { PRIMARY_SITE_ORIGIN, isFreshRecoverySession, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
 
 describe("Password reset link destination", () => {
   it("keeps the shop's own website address", () => {
-    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("https://vinayakpaints.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
     expect(safeResetOrigin("http://localhost:8080")).toBe("http://localhost:8080");
+  });
+  it("reset links go to the live site vinayakpaints.lovable.app", () => {
+    expect(PRIMARY_SITE_ORIGIN).toBe("https://vinayakpaints.lovable.app");
+  });
+  it("the old shop email no longer unlocks admin", () => {
+    expect(isOwnerIdentity("9001455177", "nemirawat@gmail.com")).toBe(false);
   });
   it("never points to a foreign website", () => {
     expect(safeResetOrigin("https://evil.example.com")).toBe(PRIMARY_SITE_ORIGIN);
-    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app.evil.com")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("https://vinayakpaints.lovable.app.evil.com")).toBe(PRIMARY_SITE_ORIGIN);
     expect(safeResetOrigin("not a url")).toBe(PRIMARY_SITE_ORIGIN);
   });
 });
 
 describe("Owner identity check", () => {
-  it("accepts the registered phone 9001455177 with nemirawat@gmail.com", () => {
-    expect(isOwnerIdentity("9001455177", "nemirawat@gmail.com")).toBe(true);
-    expect(isOwnerIdentity("+91 90014 55177", " NemiRawat@gmail.com ")).toBe(true);
+  it("accepts the registered phone 9001455177 with chetangupta212008@gmail.com", () => {
+    expect(isOwnerIdentity("9001455177", "chetangupta212008@gmail.com")).toBe(true);
+    expect(isOwnerIdentity("+91 90014 55177", " ChetanGupta212008@gmail.com ")).toBe(true);
   });
   it("denies a wrong phone", () => {
-    expect(isOwnerIdentity("9001455178", "nemirawat@gmail.com")).toBe(false);
+    expect(isOwnerIdentity("9001455178", "chetangupta212008@gmail.com")).toBe(false);
   });
   it("denies a wrong email", () => {
     expect(isOwnerIdentity("9001455177", "someone@gmail.com")).toBe(false);
   });
   it("only the registered email can receive a reset link", () => {
-    expect(isOwnerEmail("nemirawat@gmail.com")).toBe(true);
+    expect(isOwnerEmail("chetangupta212008@gmail.com")).toBe(true);
     expect(isOwnerEmail("attacker@example.com")).toBe(false);
   });
 });
@@ -39,5 +45,19 @@ describe("New owner password", () => {
   });
   it("accepts a 12+ character password with letters and numbers that matches", () => {
     expect(validateNewPassword("Vinayak2026Paints", "Vinayak2026Paints")).toBeNull();
+  });
+});
+
+describe("Saving a new password from the reset link", () => {
+  const now = 1_800_000_000;
+  it("accepts a session opened from a reset email within 1 hour", () => {
+    expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 600 }], now)).toBe(true);
+  });
+  it("rejects a reset session older than 1 hour", () => {
+    expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 3601 }], now)).toBe(false);
+  });
+  it("rejects a normal password login session", () => {
+    expect(isFreshRecoverySession([{ method: "password", timestamp: now }], now)).toBe(false);
+    expect(isFreshRecoverySession(undefined, now)).toBe(false);
   });
 });
