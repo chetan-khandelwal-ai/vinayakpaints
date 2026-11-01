@@ -62,6 +62,20 @@ function jwtSessionId(token: string): string | null {
 
 async function ensureOwnerAccount() {
   const sb = await admin();
+  // The existing admin account is reused (never duplicated). If the authorized
+  // email was changed in owner-auth-rules, move that same account to it.
+  const { data: roles } = await sb.from("user_roles").select("user_id").eq("role", "admin").limit(1);
+  const adminId = roles?.[0]?.user_id;
+  if (adminId) {
+    const { data: found } = await sb.auth.admin.getUserById(adminId);
+    const user = found?.user;
+    if (user) {
+      if (user.email?.toLowerCase() === OWNER_EMAIL) return user;
+      const { data: moved, error } = await sb.auth.admin.updateUserById(user.id, { email: OWNER_EMAIL, email_confirm: true });
+      if (error || !moved.user) throw new Error("Owner email update nahi ho paya.");
+      return moved.user;
+    }
+  }
   const { data: list } = await sb.auth.admin.listUsers({ page: 1, perPage: 1000 });
   let user = list?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
   if (!user) {

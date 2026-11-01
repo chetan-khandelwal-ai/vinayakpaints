@@ -3,29 +3,35 @@ import { PRIMARY_SITE_ORIGIN, isOwnerEmail, isOwnerIdentity, safeResetOrigin, va
 
 describe("Password reset link destination", () => {
   it("keeps the shop's own website address", () => {
-    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("https://vinayakpaints.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
     expect(safeResetOrigin("http://localhost:8080")).toBe("http://localhost:8080");
+  });
+  it("reset links go to the live site vinayakpaints.lovable.app", () => {
+    expect(PRIMARY_SITE_ORIGIN).toBe("https://vinayakpaints.lovable.app");
+  });
+  it("the old shop email no longer unlocks admin", () => {
+    expect(isOwnerIdentity("9001455177", "nemirawat@gmail.com")).toBe(false);
   });
   it("never points to a foreign website", () => {
     expect(safeResetOrigin("https://evil.example.com")).toBe(PRIMARY_SITE_ORIGIN);
-    expect(safeResetOrigin("https://vinayak-paint-and-hardware.lovable.app.evil.com")).toBe(PRIMARY_SITE_ORIGIN);
+    expect(safeResetOrigin("https://vinayakpaints.lovable.app.evil.com")).toBe(PRIMARY_SITE_ORIGIN);
     expect(safeResetOrigin("not a url")).toBe(PRIMARY_SITE_ORIGIN);
   });
 });
 
 describe("Owner identity check", () => {
-  it("accepts the registered phone 9001455177 with nemirawat@gmail.com", () => {
-    expect(isOwnerIdentity("9001455177", "nemirawat@gmail.com")).toBe(true);
-    expect(isOwnerIdentity("+91 90014 55177", " NemiRawat@gmail.com ")).toBe(true);
+  it("accepts the registered phone 9001455177 with chetangupta212008@gmail.com", () => {
+    expect(isOwnerIdentity("9001455177", "chetangupta212008@gmail.com")).toBe(true);
+    expect(isOwnerIdentity("+91 90014 55177", " ChetanGupta212008@gmail.com ")).toBe(true);
   });
   it("denies a wrong phone", () => {
-    expect(isOwnerIdentity("9001455178", "nemirawat@gmail.com")).toBe(false);
+    expect(isOwnerIdentity("9001455178", "chetangupta212008@gmail.com")).toBe(false);
   });
   it("denies a wrong email", () => {
     expect(isOwnerIdentity("9001455177", "someone@gmail.com")).toBe(false);
   });
   it("only the registered email can receive a reset link", () => {
-    expect(isOwnerEmail("nemirawat@gmail.com")).toBe(true);
+    expect(isOwnerEmail("chetangupta212008@gmail.com")).toBe(true);
     expect(isOwnerEmail("attacker@example.com")).toBe(false);
   });
 });
