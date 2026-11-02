@@ -9,7 +9,7 @@ import { FormError, OwnerAuthShell, PasswordField } from "@/components/site/Owne
 import { supabase } from "@/integrations/supabase/client";
 import { ownerPasswordLogin } from "@/lib/owner-auth.functions";
 
-export const Route = createFileRoute("/auth")({
+export const Route = createFileRoute("/owner-panel")({
   ssr: false,
   head: () => ({
     meta: [

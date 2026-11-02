@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/site/Logo";
 
-export function OwnerAuthShell({ title, subtitle, back = "/", children }: { title: string; subtitle: string; back?: "/" | "/auth"; children: ReactNode }) {
+export function OwnerAuthShell({ title, subtitle, back = "/", children }: { title: string; subtitle: string; back?: "/" | "/owner-panel"; children: ReactNode }) {
   return (
     <main className="relative grid min-h-screen place-items-center overflow-hidden bg-gradient-navy px-4 py-10">
       <div className="pattern-dots absolute inset-0 opacity-40" aria-hidden />

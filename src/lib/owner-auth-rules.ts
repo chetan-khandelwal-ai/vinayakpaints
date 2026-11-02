@@ -30,7 +30,6 @@ export function safeResetOrigin(origin: string): string {
   try {
     const u = new URL(origin);
     if (ALLOWED_RESET_ORIGINS.has(u.origin)) return u.origin;
-    if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return u.origin;
   } catch {
     /* fall through */
   }
