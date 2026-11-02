@@ -12,8 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as OwnerPanelRouteImport } from './routes/owner-panel'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SiteAboutRouteImport } from './routes/_site.about'
 import { Route as SiteContactRouteImport } from './routes/_site.contact'
@@ -37,14 +37,14 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OwnerPanelRoute = OwnerPanelRouteImport.update({
+  id: '/owner-panel',
+  path: '/owner-panel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -91,8 +91,8 @@ const ApiPublicImgSplatRoute = ApiPublicImgSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
@@ -105,8 +105,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/about': typeof SiteAboutRoute
   '/contact': typeof SiteContactRoute
@@ -121,8 +121,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_site': typeof SiteRouteWithChildren
   '/admin': typeof AdminRoute
-  '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_site/about': typeof SiteAboutRoute
   '/_site/contact': typeof SiteContactRoute
@@ -137,8 +137,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
-    | '/auth'
     | '/forgot-password'
+    | '/owner-panel'
     | '/reset-password'
     | '/about'
     | '/contact'
@@ -151,8 +151,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
-    | '/auth'
     | '/forgot-password'
+    | '/owner-panel'
     | '/reset-password'
     | '/about'
     | '/contact'
@@ -166,8 +166,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_site'
     | '/admin'
-    | '/auth'
     | '/forgot-password'
+    | '/owner-panel'
     | '/reset-password'
     | '/_site/about'
     | '/_site/contact'
@@ -182,8 +182,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRoute
-  AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  OwnerPanelRoute: typeof OwnerPanelRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicImgSplatRoute: typeof ApiPublicImgSplatRoute
 }
@@ -211,18 +211,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/owner-panel': {
+      id: '/owner-panel'
+      path: '/owner-panel'
+      fullPath: '/owner-panel'
+      preLoaderRoute: typeof OwnerPanelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -308,8 +308,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRoute,
-  AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  OwnerPanelRoute: OwnerPanelRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicImgSplatRoute: ApiPublicImgSplatRoute,
 }

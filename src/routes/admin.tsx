@@ -30,9 +30,9 @@ export const Route = createFileRoute("/admin")({
   }),
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    if (!data.user) throw redirect({ to: "/owner-panel" });
     const { data: owner } = await supabase.rpc("is_owner");
-    if (!owner) throw redirect({ to: "/auth" });
+    if (!owner) throw redirect({ to: "/owner-panel" });
   },
   head: () => ({
     meta: [
@@ -57,7 +57,7 @@ function AdminPage() {
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    navigate({ to: "/owner-panel", replace: true });
   }
 
   return (

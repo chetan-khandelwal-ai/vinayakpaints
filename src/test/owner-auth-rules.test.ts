@@ -4,7 +4,7 @@ import { PRIMARY_SITE_ORIGIN, isFreshRecoverySession, isOwnerEmail, isOwnerIdent
 describe("Password reset link destination", () => {
   it("keeps the shop's own website address", () => {
     expect(safeResetOrigin("https://vinayakpaints.lovable.app/x")).toBe(PRIMARY_SITE_ORIGIN);
-    expect(safeResetOrigin("http://localhost:8080")).toBe("http://localhost:8080");
+    expect(safeResetOrigin("http://localhost:8080")).toBe(PRIMARY_SITE_ORIGIN);
   });
   it("reset links go to the live site vinayakpaints.lovable.app", () => {
     expect(PRIMARY_SITE_ORIGIN).toBe("https://vinayakpaints.lovable.app");

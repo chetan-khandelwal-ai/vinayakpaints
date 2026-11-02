@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Paintbrush, ShieldCheck, ShoppingBag } from "lucide-react";
+import { ArrowRight, Paintbrush, ShoppingBag } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { ROLE_KEY, type Role } from "@/lib/shop";
 const heroImg = "/images/hero-shop.jpg";
@@ -8,9 +8,11 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Vinayak Paints & Hardware — Swagat hai" },
-      { name: "description", content: "Vinayak Paints & Hardware, Pratapgarh (Alwar) — Customer, Painter ya Owner chunein aur aage badhein." },
+      { name: "description", content: "Vinayak Paints & Hardware, Pratapgarh (Alwar) — Customer ya Painter chunein aur aage badhein." },
       { property: "og:title", content: "Vinayak Paints & Hardware" },
       { property: "og:description", content: "Paint, Polish, Hardware aur Sanitary — Jaipur Road, Pratapgarh, Alwar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: RoleSelect,
@@ -19,17 +21,12 @@ export const Route = createFileRoute("/")({
 const ROLES = [
   { key: "customer", title: "Customer", hint: "Products dekhein aur rate ke liye enquiry karein", Icon: ShoppingBag },
   { key: "painter", title: "Painter", hint: "Paint, polish aur tools ki poori range", Icon: Paintbrush },
-  { key: "owner", title: "Owner", hint: "Secure password login ke saath dashboard", Icon: ShieldCheck },
 ] as const;
 
 function RoleSelect() {
   const navigate = useNavigate();
 
   function choose(key: (typeof ROLES)[number]["key"]) {
-    if (key === "owner") {
-      navigate({ to: "/auth" });
-      return;
-    }
     window.localStorage.setItem(ROLE_KEY, key satisfies Role);
     navigate({ to: "/home" });
   }
@@ -50,7 +47,7 @@ function RoleSelect() {
           Paint, Polish, Hardware aur Sanitary — Pratapgarh, Alwar. Aage badhne ke liye apni pehchaan chunein.
         </p>
 
-        <div className="mt-10 grid w-full gap-4 sm:grid-cols-3">
+        <div className="mt-10 grid w-full gap-4 sm:grid-cols-2 max-w-3xl">
           {ROLES.map(({ key, title, hint, Icon }, i) => (
             <button
               key={key}

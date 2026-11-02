@@ -46,7 +46,7 @@ function ForgotPassword() {
   }
 
   return (
-    <OwnerAuthShell title="Forgot Password" subtitle="Registered email par secure reset link bheja jayega" back="/auth">
+    <OwnerAuthShell title="Forgot Password" subtitle="Registered email par secure reset link bheja jayega" back="/owner-panel">
       <FormError message={error} />
       {sent ? (
         <div className="mt-6 space-y-4">
@@ -55,7 +55,7 @@ function ForgotPassword() {
           </div>
           <p className="text-xs text-muted-foreground">Link sirf ek baar kaam karega aur kuch samay baad expire ho jayega.</p>
           <Button asChild variant="outline" size="lg" className="w-full">
-            <Link to="/auth">Login page par wapas</Link>
+            <Link to="/owner-panel">Login page par wapas</Link>
           </Button>
         </div>
       ) : (

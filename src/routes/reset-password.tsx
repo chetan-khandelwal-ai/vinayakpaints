@@ -80,7 +80,7 @@ function ResetPassword() {
       setPassword("");
       setConfirm("");
       setState("done");
-      setTimeout(() => navigate({ to: "/auth", replace: true }), 2500);
+      setTimeout(() => navigate({ to: "/owner-panel", replace: true }), 2500);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kuch gadbad ho gayi.");
     } finally {
@@ -89,7 +89,7 @@ function ResetPassword() {
   }
 
   return (
-    <OwnerAuthShell title="Naya Password" subtitle={`Kam se kam ${MIN_PASSWORD_LENGTH} characters, letters + numbers`} back="/auth">
+    <OwnerAuthShell title="Naya Password" subtitle={`Kam se kam ${MIN_PASSWORD_LENGTH} characters, letters + numbers`} back="/owner-panel">
       <FormError message={error} />
       {state === "checking" && (
         <div className="mt-8 flex items-center gap-3 text-navy">
