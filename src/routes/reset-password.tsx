@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { FormError, OwnerAuthShell, PasswordField } from "@/components/site/OwnerAuthShell";
 import { supabase } from "@/integrations/supabase/client";
 import { completeOwnerPasswordReset } from "@/lib/owner-auth.functions";
-import { MIN_PASSWORD_LENGTH, validateNewPassword } from "@/lib/owner-auth-rules";
+import { MIN_PASSWORD_LENGTH, isFreshRecoverySession, validateNewPassword } from "@/lib/owner-auth-rules";
+import { clearOwnerLoginMarks, recoveryTimestamp } from "@/lib/owner-session-client";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -24,17 +25,7 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
 });
 
-type State = "checking" | "ready" | "invalid" | "done";
-
-function isRecoverySession(token: string) {
-  try {
-    const part = token.split(".")[1] ?? "";
-    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { amr?: { method?: string }[] };
-    return !!claims.amr?.some((a) => a.method === "recovery");
-  } catch {
-    return false;
-  }
-}
+type State = "checking" | "ready" | "invalid" | "expired" | "done";
 
 function ResetPassword() {
   const navigate = useNavigate();
@@ -46,26 +37,31 @@ function ResetPassword() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Read the link result before the auth client tidies the address bar.
     const hash = new URLSearchParams(window.location.hash.slice(1));
-    const isRecoveryLink = hash.get("type") === "recovery";
-    if (hash.get("error") || hash.get("error_code")) {
-      setState("invalid");
-      return;
-    }
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" && session) setState("ready");
-    });
-    // The client may already have processed the link (and cleared the URL) before
-    // this listener attached; then recognise the recovery session by its token.
-    const t = setTimeout(async () => {
-      const { data: s } = await supabase.auth.getSession();
-      const ok = !!s.session && (isRecoveryLink || isRecoverySession(s.session.access_token));
-      setState((cur) => (cur !== "checking" ? cur : ok ? "ready" : "invalid"));
-    }, 1500);
-    return () => {
-      data.subscription.unsubscribe();
-      clearTimeout(t);
+    const linkError = hash.get("error_code") || hash.get("error");
+    let done = false;
+    const finish = (next: State) => {
+      if (done) return;
+      done = true;
+      setState(next);
     };
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) finish("ready");
+    });
+    // A link opened twice (or pre-opened by an email app) shows an error the
+    // second time, even though the first opening already started a valid reset
+    // session in this browser. Trust the session, not just the address bar.
+    (async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const ts = s.session ? recoveryTimestamp(s.session.access_token) : null;
+      if (s.session && isFreshRecoverySession([{ method: "recovery", timestamp: ts }], Math.floor(Date.now() / 1000))) {
+        finish("ready");
+      } else {
+        finish(linkError ? "expired" : "invalid");
+      }
+    })();
+    return () => data.subscription.unsubscribe();
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -76,6 +72,7 @@ function ResetPassword() {
     setError(null);
     try {
       await savePassword({ data: { password, confirm } });
+      clearOwnerLoginMarks();
       await supabase.auth.signOut({ scope: "global" });
       setPassword("");
       setConfirm("");
@@ -96,10 +93,12 @@ function ResetPassword() {
           <Loader2 className="h-5 w-5 animate-spin text-gold" /> Reset link check ho raha hai…
         </div>
       )}
-      {state === "invalid" && (
+      {(state === "invalid" || state === "expired") && (
         <div className="mt-6 space-y-4">
           <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-            Ye reset link galat hai, pehle use ho chuka hai ya expire ho gaya hai.
+            {state === "expired"
+              ? "Ye reset link expire ho gaya hai ya pehle hi use ho chuka hai. Naya link mangwayein aur sirf sabse naye email ka link kholein (purane emails ke link kaam nahi karte)."
+              : "Ye page sirf password reset email ke link se khulta hai. Kripya naya reset link mangwayein."}
           </p>
           <Button asChild variant="gold" size="lg" className="w-full">
             <Link to="/forgot-password">Naya reset link mangwayein</Link>
