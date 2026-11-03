@@ -84,7 +84,7 @@ function OwnerLogin() {
           <PasswordField id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
           <div className="mt-3 flex items-center justify-between gap-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-navy">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-[hsl(var(--gold))]" />
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-gold" />
               Remember me
             </label>
             <Link to="/forgot-password" className="text-sm font-bold text-navy underline-offset-4 hover:text-gold hover:underline">
