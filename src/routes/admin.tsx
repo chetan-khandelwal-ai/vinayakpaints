@@ -10,6 +10,7 @@ import { EnquiriesTab } from "@/components/admin/EnquiriesTab";
 import { ShopTab } from "@/components/admin/ShopTab";
 import { supabase } from "@/integrations/supabase/client";
 import { endOwnerSession } from "@/lib/owner-auth.functions";
+import { clearOwnerLoginMarks, ownerSessionShouldEnd } from "@/lib/owner-session-client";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -29,6 +30,11 @@ export const Route = createFileRoute("/admin")({
     tab: TABS.some((t) => t.key === s["tab"]) ? (s["tab"] as TabKey) : undefined,
   }),
   beforeLoad: async () => {
+    if (ownerSessionShouldEnd()) {
+      clearOwnerLoginMarks();
+      await supabase.auth.signOut();
+      throw redirect({ to: "/owner-panel" });
+    }
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/owner-panel" });
     const { data: owner } = await supabase.rpc("is_owner");
@@ -56,6 +62,7 @@ function AdminPage() {
     try { await endSession(); } catch { /* ignore */ }
     await qc.cancelQueries();
     qc.clear();
+    clearOwnerLoginMarks();
     await supabase.auth.signOut();
     navigate({ to: "/owner-panel", replace: true });
   }
