@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { FormError, OwnerAuthShell, PasswordField } from "@/components/site/OwnerAuthShell";
 import { supabase } from "@/integrations/supabase/client";
 import { ownerPasswordLogin } from "@/lib/owner-auth.functions";
+import { markOwnerLogin, ownerSessionShouldEnd } from "@/lib/owner-session-client";
 
 export const Route = createFileRoute("/owner-panel")({
   ssr: false,
@@ -31,12 +32,14 @@ function OwnerLogin() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Already signed in as owner -> straight to the dashboard.
   useEffect(() => {
     (async () => {
+      if (ownerSessionShouldEnd()) return;
       const { data } = await supabase.auth.getUser();
       if (!data.user) return;
       const { data: owner } = await supabase.rpc("is_owner");
@@ -49,9 +52,10 @@ function OwnerLogin() {
     setBusy(true);
     setError(null);
     try {
-      const tokens = await login({ data: { phone, email, password } });
+      const tokens = await login({ data: { phone, email, password, remember } });
       const { error: sessErr } = await supabase.auth.setSession(tokens);
       if (sessErr) throw new Error("Session shuru nahi ho paya. Dobara try karein.");
+      markOwnerLogin(remember);
       setPassword("");
       navigate({ to: "/admin", replace: true });
     } catch (err) {
@@ -78,7 +82,11 @@ function OwnerLogin() {
         </div>
         <div>
           <PasswordField id="password" label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
-          <div className="mt-2 text-right">
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-navy">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-gold" />
+              Remember me
+            </label>
             <Link to="/forgot-password" className="text-sm font-bold text-navy underline-offset-4 hover:text-gold hover:underline">
               Forgot Password?
             </Link>
@@ -89,6 +97,9 @@ function OwnerLogin() {
         </Button>
       </form>
       <p className="mt-5 text-xs text-muted-foreground">
+        "Remember me" on rakhne par aap 30 din tak logged in rahenge (password browser mein save nahi hota). Off rakhne par browser band karte hi logout ho jayega.
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
         Pehli baar login kar rahe hain? "Forgot Password?" se registered email par link mangwa kar apna password set karein.
       </p>
     </OwnerAuthShell>

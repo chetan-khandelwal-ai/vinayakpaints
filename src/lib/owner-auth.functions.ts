@@ -8,6 +8,8 @@ import {
   isFreshRecoverySession,
   isOwnerEmail,
   isOwnerIdentity,
+  isResetCooldownActive,
+  ownerSessionHours,
   safeResetOrigin,
   validateNewPassword,
 } from "./owner-auth-rules";
@@ -18,9 +20,9 @@ import {
 // only grant admin rights to such bound sessions, so signing in with the
 // password alone (skipping the phone check) never unlocks the dashboard.
 
-const OWNER_SESSION_HOURS = 12;
 const DENIED = "Phone number, email ya password galat hai. Access denied.";
-const RESET_SENT = "Agar ye email owner account se registered hai, to password reset link bhej diya gaya hai. Apna inbox (aur spam folder) check karein.";
+const RESET_SENT =
+  "Agar ye email owner account se registered hai, to password reset link bhej diya gaya hai. Apna inbox (aur spam folder) check karein. Har naya email purane link ko band kar deta hai, isliye 10 minute mein ek hi link bheja jata hai — hamesha sabse naye email ka link kholein.";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -100,10 +102,11 @@ async function ensureOwnerAccount() {
 }
 
 export const ownerPasswordLogin = createServerFn({ method: "POST" })
-  .inputValidator((input: { phone: string; email: string; password: string }) => ({
+  .inputValidator((input: { phone: string; email: string; password: string; remember?: boolean }) => ({
     phone: String(input?.phone ?? "").slice(0, 20),
     email: String(input?.email ?? "").trim().toLowerCase().slice(0, 200),
     password: String(input?.password ?? "").slice(0, 200),
+    remember: input?.remember === true,
   }))
   .handler(async ({ data }) => {
     await rateLimit("login_global", "all", 60, 15);
@@ -126,7 +129,7 @@ export const ownerPasswordLogin = createServerFn({ method: "POST" })
     const { error: bindErr } = await sb.from("owner_sessions").upsert({
       session_id: sessionId,
       user_id: auth.user.id,
-      expires_at: new Date(Date.now() + OWNER_SESSION_HOURS * 3600_000).toISOString(),
+      expires_at: new Date(Date.now() + ownerSessionHours(data.remember) * 3600_000).toISOString(),
     });
     if (bindErr) throw new Error("Owner session save nahi ho paya.");
 
@@ -147,7 +150,11 @@ export const requestOwnerPasswordReset = createServerFn({ method: "POST" })
     // Only this website's own addresses are allowed as the reset-link target.
     const origin = safeResetOrigin(data.origin);
 
-    await ensureOwnerAccount();
+    const owner = await ensureOwnerAccount();
+    // A link sent in the last 10 minutes is still valid; sending another one
+    // would silently cancel it (the cause of "link expired" on the first email).
+    if (isResetCooldownActive(owner.recovery_sent_at, Date.now())) return { message: RESET_SENT };
+
     const { error } = await publicAuthClient().auth.resetPasswordForEmail(OWNER_EMAIL, {
       redirectTo: `${origin}/reset-password`,
     });

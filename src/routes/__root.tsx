@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { recoveryTimestamp } from "@/lib/owner-session-client";
 
 function NotFoundComponent() {
   return (
@@ -126,6 +127,14 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries({ queryKey: ["admin"] });
+    });
+    // The recovery event can fire before this listener attaches (e.g. the link
+    // fell back to the home page). A fresh reset session still opens the form.
+    supabase.auth.getSession().then(({ data: s }) => {
+      const ts = s.session ? recoveryTimestamp(s.session.access_token) : null;
+      if (ts && Date.now() / 1000 - ts < 900 && window.location.pathname !== "/reset-password") {
+        router.navigate({ to: "/reset-password", replace: true });
+      }
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);

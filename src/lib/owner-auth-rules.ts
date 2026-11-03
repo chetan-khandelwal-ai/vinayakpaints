@@ -48,6 +48,28 @@ export function validateNewPassword(password: string, confirm: string): string |
 /** Recovery sessions (opened from a reset email) are valid for setting a new password for 1 hour. */
 export const RECOVERY_WINDOW_SECONDS = 3600;
 
+/**
+ * Every new reset email cancels the previous link. To stop repeated taps on
+ * "Reset link bhejein" from killing the link that is already on its way, a new
+ * email is only sent once this many seconds have passed since the last one.
+ */
+export const RESET_COOLDOWN_SECONDS = 600;
+
+export function isResetCooldownActive(lastSentAt: string | null | undefined, nowMs: number): boolean {
+  if (!lastSentAt) return false;
+  const sent = Date.parse(lastSentAt);
+  if (Number.isNaN(sent)) return false;
+  return nowMs - sent < RESET_COOLDOWN_SECONDS * 1000;
+}
+
+/** Owner dashboard access lifetime: 12 hours normally, 30 days with "Remember me". */
+export const OWNER_SESSION_HOURS = 12;
+export const OWNER_SESSION_HOURS_REMEMBER = 30 * 24;
+
+export function ownerSessionHours(remember: boolean): number {
+  return remember ? OWNER_SESSION_HOURS_REMEMBER : OWNER_SESSION_HOURS;
+}
+
 export function isFreshRecoverySession(amr: unknown, nowSeconds: number): boolean {
   if (!Array.isArray(amr)) return false;
   return amr.some((a) => {
