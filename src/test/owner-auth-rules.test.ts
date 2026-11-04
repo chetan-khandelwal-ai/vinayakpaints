@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRIMARY_SITE_ORIGIN, isFreshRecoverySession, isOwnerEmail, isOwnerIdentity, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
+import { PRIMARY_SITE_ORIGIN, isFreshRecoverySession, isOwnerEmail, isOwnerIdentity, isResetCooldownActive, ownerSessionHours, safeResetOrigin, validateNewPassword } from "@/lib/owner-auth-rules";
 
 describe("Password reset link destination", () => {
   it("keeps the shop's own website address", () => {
@@ -59,5 +59,27 @@ describe("Saving a new password from the reset link", () => {
   it("rejects a normal password login session", () => {
     expect(isFreshRecoverySession([{ method: "password", timestamp: now }], now)).toBe(false);
     expect(isFreshRecoverySession(undefined, now)).toBe(false);
+  });
+});
+
+describe("Reset email cooldown (stops a new email cancelling the previous link)", () => {
+  const now = Date.parse("2026-11-03T13:00:00Z");
+  it("does not send another reset email within 10 minutes", () => {
+    expect(isResetCooldownActive("2026-11-03T12:51:00Z", now)).toBe(true);
+  });
+  it("allows a new reset email after 10 minutes", () => {
+    expect(isResetCooldownActive("2026-11-03T12:49:59Z", now)).toBe(false);
+  });
+  it("allows the first reset email", () => {
+    expect(isResetCooldownActive(null, now)).toBe(false);
+  });
+});
+
+describe("Owner session length", () => {
+  it("Remember me keeps the owner signed in for 30 days", () => {
+    expect(ownerSessionHours(true)).toBe(720);
+  });
+  it("without Remember me access lasts 12 hours", () => {
+    expect(ownerSessionHours(false)).toBe(12);
   });
 });
