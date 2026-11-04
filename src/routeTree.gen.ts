@@ -16,6 +16,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as OwnerPanelRouteImport } from './routes/owner-panel'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SiteAboutRouteImport } from './routes/_site.about'
+import { Route as SiteColoursRouteImport } from './routes/_site.colours'
 import { Route as SiteContactRouteImport } from './routes/_site.contact'
 import { Route as SiteHomeRouteImport } from './routes/_site.home'
 import { Route as SiteVisitRouteImport } from './routes/_site.visit'
@@ -57,6 +58,11 @@ const SiteAboutRoute = SiteAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteColoursRoute = SiteColoursRouteImport.update({
+  id: '/colours',
+  path: '/colours',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteContactRoute = SiteContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/about': typeof SiteAboutRoute
+  '/colours': typeof SiteColoursRoute
   '/contact': typeof SiteContactRoute
   '/home': typeof SiteHomeRoute
   '/visit': typeof SiteVisitRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/about': typeof SiteAboutRoute
+  '/colours': typeof SiteColoursRoute
   '/contact': typeof SiteContactRoute
   '/home': typeof SiteHomeRoute
   '/visit': typeof SiteVisitRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/owner-panel': typeof OwnerPanelRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_site/about': typeof SiteAboutRoute
+  '/_site/colours': typeof SiteColoursRoute
   '/_site/contact': typeof SiteContactRoute
   '/_site/home': typeof SiteHomeRoute
   '/_site/visit': typeof SiteVisitRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/owner-panel'
     | '/reset-password'
     | '/about'
+    | '/colours'
     | '/contact'
     | '/home'
     | '/visit'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/owner-panel'
     | '/reset-password'
     | '/about'
+    | '/colours'
     | '/contact'
     | '/home'
     | '/visit'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/owner-panel'
     | '/reset-password'
     | '/_site/about'
+    | '/_site/colours'
     | '/_site/contact'
     | '/_site/home'
     | '/_site/visit'
@@ -239,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteAboutRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/colours': {
+      id: '/_site/colours'
+      path: '/colours'
+      fullPath: '/colours'
+      preLoaderRoute: typeof SiteColoursRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/contact': {
       id: '/_site/contact'
       path: '/contact'
@@ -286,6 +305,7 @@ declare module '@tanstack/react-router' {
 
 interface SiteRouteChildren {
   SiteAboutRoute: typeof SiteAboutRoute
+  SiteColoursRoute: typeof SiteColoursRoute
   SiteContactRoute: typeof SiteContactRoute
   SiteHomeRoute: typeof SiteHomeRoute
   SiteVisitRoute: typeof SiteVisitRoute
@@ -295,6 +315,7 @@ interface SiteRouteChildren {
 
 const SiteRouteChildren: SiteRouteChildren = {
   SiteAboutRoute: SiteAboutRoute,
+  SiteColoursRoute: SiteColoursRoute,
   SiteContactRoute: SiteContactRoute,
   SiteHomeRoute: SiteHomeRoute,
   SiteVisitRoute: SiteVisitRoute,
