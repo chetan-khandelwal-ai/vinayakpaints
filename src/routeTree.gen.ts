@@ -19,6 +19,7 @@ import { Route as SiteAboutRouteImport } from './routes/_site.about'
 import { Route as SiteColoursRouteImport } from './routes/_site.colours'
 import { Route as SiteContactRouteImport } from './routes/_site.contact'
 import { Route as SiteHomeRouteImport } from './routes/_site.home'
+import { Route as SitePaintAdvisorRouteImport } from './routes/_site.paint-advisor'
 import { Route as SiteVisitRouteImport } from './routes/_site.visit'
 import { Route as SiteProductsIndexRouteImport } from './routes/_site.products.index'
 import { Route as SiteProductsSlugRouteImport } from './routes/_site.products.$slug'
@@ -73,6 +74,11 @@ const SiteHomeRoute = SiteHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => SiteRoute,
 } as any)
+const SitePaintAdvisorRoute = SitePaintAdvisorRouteImport.update({
+  id: '/paint-advisor',
+  path: '/paint-advisor',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteVisitRoute = SiteVisitRouteImport.update({
   id: '/visit',
   path: '/visit',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/colours': typeof SiteColoursRoute
   '/contact': typeof SiteContactRoute
   '/home': typeof SiteHomeRoute
+  '/paint-advisor': typeof SitePaintAdvisorRoute
   '/visit': typeof SiteVisitRoute
   '/products/$slug': typeof SiteProductsSlugRoute
   '/products/': typeof SiteProductsIndexRoute
@@ -119,6 +126,7 @@ export interface FileRoutesByTo {
   '/colours': typeof SiteColoursRoute
   '/contact': typeof SiteContactRoute
   '/home': typeof SiteHomeRoute
+  '/paint-advisor': typeof SitePaintAdvisorRoute
   '/visit': typeof SiteVisitRoute
   '/products/$slug': typeof SiteProductsSlugRoute
   '/products': typeof SiteProductsIndexRoute
@@ -136,6 +144,7 @@ export interface FileRoutesById {
   '/_site/colours': typeof SiteColoursRoute
   '/_site/contact': typeof SiteContactRoute
   '/_site/home': typeof SiteHomeRoute
+  '/_site/paint-advisor': typeof SitePaintAdvisorRoute
   '/_site/visit': typeof SiteVisitRoute
   '/_site/products/$slug': typeof SiteProductsSlugRoute
   '/_site/products/': typeof SiteProductsIndexRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/colours'
     | '/contact'
     | '/home'
+    | '/paint-advisor'
     | '/visit'
     | '/products/$slug'
     | '/products/'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/colours'
     | '/contact'
     | '/home'
+    | '/paint-advisor'
     | '/visit'
     | '/products/$slug'
     | '/products'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_site/colours'
     | '/_site/contact'
     | '/_site/home'
+    | '/_site/paint-advisor'
     | '/_site/visit'
     | '/_site/products/$slug'
     | '/_site/products/'
@@ -272,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteHomeRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/paint-advisor': {
+      id: '/_site/paint-advisor'
+      path: '/paint-advisor'
+      fullPath: '/paint-advisor'
+      preLoaderRoute: typeof SitePaintAdvisorRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/visit': {
       id: '/_site/visit'
       path: '/visit'
@@ -308,6 +327,7 @@ interface SiteRouteChildren {
   SiteColoursRoute: typeof SiteColoursRoute
   SiteContactRoute: typeof SiteContactRoute
   SiteHomeRoute: typeof SiteHomeRoute
+  SitePaintAdvisorRoute: typeof SitePaintAdvisorRoute
   SiteVisitRoute: typeof SiteVisitRoute
   SiteProductsSlugRoute: typeof SiteProductsSlugRoute
   SiteProductsIndexRoute: typeof SiteProductsIndexRoute
@@ -318,6 +338,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteColoursRoute: SiteColoursRoute,
   SiteContactRoute: SiteContactRoute,
   SiteHomeRoute: SiteHomeRoute,
+  SitePaintAdvisorRoute: SitePaintAdvisorRoute,
   SiteVisitRoute: SiteVisitRoute,
   SiteProductsSlugRoute: SiteProductsSlugRoute,
   SiteProductsIndexRoute: SiteProductsIndexRoute,
