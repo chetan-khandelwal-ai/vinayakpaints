@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { to: "/home", label: "Home" },
   { to: "/products", label: "Products" },
+  { to: "/colours", label: "Colours" },
+  { to: "/paint-advisor", label: "Paint Advisor" },
   { to: "/about", label: "About Us" },
   { to: "/visit", label: "Visit Shop" },
   { to: "/contact", label: "Contact" },
@@ -62,7 +64,7 @@ export function SiteHeader({ phone }: { phone: string }) {
           </button>
         </div>
       </div>
-      <div className={cn("overflow-hidden border-t border-border bg-background transition-[max-height] duration-300 lg:hidden", open ? "max-h-96" : "max-h-0 border-t-0")}>
+      <div className={cn("overflow-hidden border-t border-border bg-background transition-[max-height] duration-300 lg:hidden", open ? "max-h-[32rem]" : "max-h-0 border-t-0")}>
         <nav className="flex flex-col px-4 py-2">
           {NAV.map((n) => (
             <Link

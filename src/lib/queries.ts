@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   getBrands,
   getCategories,
+  getColourShades,
   getHomeData,
   getProduct,
   getShopSettings,
@@ -31,3 +32,6 @@ export const productsQuery = (filters: { category?: string | undefined; q?: stri
 
 export const productQuery = (slug: string) =>
   queryOptions({ queryKey: ["product", slug], queryFn: async () => (await getProduct({ data: { slug } })) ?? null, staleTime: 30_000 });
+
+export const coloursQuery = () =>
+  queryOptions({ queryKey: ["colours"], queryFn: async () => (await getColourShades()) ?? [], staleTime: 60_000 });
