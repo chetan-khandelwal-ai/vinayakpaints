@@ -36,10 +36,10 @@ describe("Paint estimate", () => {
   it("a custom area (e.g. a gate) replaces room dimensions", () => {
     expect(estimatePaint({ ...room, surface: "metal", paintType: "enamel", customAreaSqFt: 130 }).areaSqFt).toBe(130);
   });
-  it("splits 7.5 L into a 4 L pack and a second 4 L pack", () => {
-    expect(suggestPacks(7.5)).toEqual(["1 x 4 L", "1 x 4 L"]);
+  it("7.5 L is bought as 2 x 4 L", () => {
+    expect(suggestPacks(7.5)).toEqual(["2 x 4 L"]);
   });
-  it("splits 23 L into 20 L + 3 x 1 L... rounded to a 4 L pack", () => {
+  it("23 L is bought as 20 L + 4 L", () => {
     expect(suggestPacks(23)).toEqual(["1 x 20 L", "1 x 4 L"]);
   });
   it("caps silly inputs (coats max 3)", () => {
