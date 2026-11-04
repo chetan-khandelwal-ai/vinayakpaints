@@ -138,3 +138,27 @@ export const getBrands = createServerFn({ method: "GET" }).handler(async () => {
   const { data } = await publicClient().from("brands").select("id, name").order("name");
   return data ?? [];
 });
+
+export type ColourShade = {
+  id: string;
+  name: string;
+  code: string;
+  hex: string;
+  family: string;
+  collection: string;
+  notes: string | null;
+  brand: { id: string; name: string } | null;
+  product: { slug: string; name: string; availability: string; brand: { name: string } | null } | null;
+};
+
+export const getColourShades = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await publicClient()
+    .from("colour_shades")
+    .select("id, name, code, hex, family, collection, notes, brand:brands(id, name), product:products(slug, name, availability, brand:brands(name))")
+    .eq("is_active", true)
+    .order("sort_order")
+    .order("code")
+    .limit(2000);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as ColourShade[];
+});

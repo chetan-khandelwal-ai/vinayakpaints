@@ -112,6 +112,66 @@ export type Database = {
           },
         ]
       }
+      colour_shades: {
+        Row: {
+          brand_id: string | null
+          code: string
+          collection: string
+          created_at: string
+          family: string
+          hex: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          product_id: string | null
+          sort_order: number
+        }
+        Insert: {
+          brand_id?: string | null
+          code: string
+          collection?: string
+          created_at?: string
+          family?: string
+          hex: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          product_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          brand_id?: string | null
+          code?: string
+          collection?: string
+          created_at?: string
+          family?: string
+          hex?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          product_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colour_shades_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "colour_shades_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enquiries: {
         Row: {
           created_at: string
