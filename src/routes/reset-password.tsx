@@ -54,8 +54,10 @@ function ResetPassword() {
     // session in this browser. Trust the session, not just the address bar.
     (async () => {
       const { data: s } = await supabase.auth.getSession();
+      // getSession waits until the auth client has finished reading the link,
+      // so the reset session is already set up (or absent) at this point.
       const ts = s.session ? recoveryTimestamp(s.session.access_token) : null;
-      if (s.session && isFreshRecoverySession([{ method: "recovery", timestamp: ts }], Math.floor(Date.now() / 1000))) {
+      if (s.session && ts !== null && isFreshRecoverySession([{ method: "recovery", timestamp: ts }], Math.floor(Date.now() / 1000))) {
         finish("ready");
       } else {
         finish(linkError ? "expired" : "invalid");

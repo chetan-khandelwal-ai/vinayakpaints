@@ -53,6 +53,12 @@ describe("Saving a new password from the reset link", () => {
   it("accepts a session opened from a reset email within 1 hour", () => {
     expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 600 }], now)).toBe(true);
   });
+  it("accepts a reset-link session the auth server records as 'otp'", () => {
+    expect(isFreshRecoverySession([{ method: "otp", timestamp: now - 600 }], now)).toBe(true);
+  });
+  it("rejects an 'otp' reset session older than 1 hour", () => {
+    expect(isFreshRecoverySession([{ method: "otp", timestamp: now - 3601 }], now)).toBe(false);
+  });
   it("rejects a reset session older than 1 hour", () => {
     expect(isFreshRecoverySession([{ method: "recovery", timestamp: now - 3601 }], now)).toBe(false);
   });

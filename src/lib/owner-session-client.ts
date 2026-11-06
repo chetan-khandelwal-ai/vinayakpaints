@@ -38,7 +38,8 @@ export function recoveryTimestamp(accessToken: string): number | null {
   try {
     const part = accessToken.split(".")[1] ?? "";
     const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { amr?: { method?: string; timestamp?: number }[] };
-    const r = claims.amr?.find((a) => a.method === "recovery");
+    // Reset-link sign-ins are recorded as "otp" by the auth server (implicit flow).
+    const r = claims.amr?.find((a) => a.method === "recovery" || a.method === "otp");
     return typeof r?.timestamp === "number" ? r.timestamp : null;
   } catch {
     return null;

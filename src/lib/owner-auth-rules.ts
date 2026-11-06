@@ -70,10 +70,21 @@ export function ownerSessionHours(remember: boolean): number {
   return remember ? OWNER_SESSION_HOURS_REMEMBER : OWNER_SESSION_HOURS;
 }
 
+/**
+ * Sign-in methods that come only from an emailed link. With the implicit link
+ * flow the auth server records a reset-link sign-in as "otp" (not "recovery"),
+ * so both must be accepted. Password logins ("password") never qualify.
+ */
+export const EMAIL_LINK_AMR_METHODS = ["recovery", "otp"] as const;
+
+export function isEmailLinkMethod(method: unknown): boolean {
+  return typeof method === "string" && (EMAIL_LINK_AMR_METHODS as readonly string[]).includes(method);
+}
+
 export function isFreshRecoverySession(amr: unknown, nowSeconds: number): boolean {
   if (!Array.isArray(amr)) return false;
   return amr.some((a) => {
     const m = a as { method?: unknown; timestamp?: unknown };
-    return m?.method === "recovery" && typeof m.timestamp === "number" && nowSeconds - m.timestamp <= RECOVERY_WINDOW_SECONDS && m.timestamp <= nowSeconds + 60;
+    return isEmailLinkMethod(m?.method) && typeof m.timestamp === "number" && nowSeconds - m.timestamp <= RECOVERY_WINDOW_SECONDS && m.timestamp <= nowSeconds + 60;
   });
 }
