@@ -30,7 +30,10 @@ export function ColoursTab() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form) return;
-    if (!/^#[0-9a-fA-F]{6}$/.test(form.hex)) return toast.error("Colour code #RRGGBB jaisa hona chahiye");
+    if (!/^#[0-9a-fA-F]{6}$/.test(form.hex)) {
+      toast.error("Colour code #RRGGBB jaisa hona chahiye");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
