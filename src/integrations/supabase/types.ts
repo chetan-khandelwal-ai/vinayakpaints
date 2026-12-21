@@ -26,6 +26,7 @@ export type Database = {
           subtitle: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta_label?: string | null
@@ -57,6 +58,7 @@ export type Database = {
           logo_url: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -82,6 +84,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -127,6 +130,7 @@ export type Database = {
           product_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           code: string
@@ -183,6 +187,7 @@ export type Database = {
           product_name: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -215,6 +220,7 @@ export type Database = {
           title: string
           valid_till: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -242,6 +248,7 @@ export type Database = {
           key: string
           kind: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -263,6 +270,7 @@ export type Database = {
           session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -286,6 +294,7 @@ export type Database = {
           phone: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -316,10 +325,11 @@ export type Database = {
           is_featured: boolean
           name: string
           slug: string
-          specifications: Json
+          specifications: NonNullable<Json>
           updated_at: string
           variants: string[]
         }
+        ComputedFields: never
         Insert: {
           availability?: string
           brand_id?: string | null
@@ -331,7 +341,7 @@ export type Database = {
           is_featured?: boolean
           name: string
           slug: string
-          specifications?: Json
+          specifications?: NonNullable<Json>
           updated_at?: string
           variants?: string[]
         }
@@ -346,7 +356,7 @@ export type Database = {
           is_featured?: boolean
           name?: string
           slug?: string
-          specifications?: Json
+          specifications?: NonNullable<Json>
           updated_at?: string
           variants?: string[]
         }
@@ -392,6 +402,7 @@ export type Database = {
           updated_at: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           about_history?: string | null
           about_owner?: string | null
@@ -448,6 +459,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -472,7 +484,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_owner: { Args: never; Returns: boolean }
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
